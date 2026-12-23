@@ -1,4 +1,4 @@
-"""Turntable LG WashTower 25/20 kg (WK2520GBT, Nature Beige/Green), ikut foto produk lg.com.
+"""Turntable LG WashTower 25/20 kg (WT2520NHEG, Nature Green/Beige), ikut foto produk lg.com/my.
 
 Blender:  blender -b -P washer_tower.py -- [--still N] [--samples N] [--scale PCT]
 pip bpy:  python washer_tower.py [--still N] ...
@@ -19,7 +19,7 @@ ap.add_argument("--scale", type=int, default=100)
 args = ap.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "render")
-FRAMES, FPS = 192, 24  # 8 saat: 2 close-up, kemudian pusingan penuh
+FRAMES, FPS = 720, 24  # 30 saat, 6 babak
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -194,7 +194,7 @@ section(145, 934, 533, GREEN)     # dryer 20 kg
 section(1036, 1970, 1455, BEIGE)  # washer 25 kg
 
 # drum washer: tiga lengan, hab, lubang halus, pengangkat
-spin, back = drum("washer", 1455, 8)
+spin, back = drum("washer", 1455, 30)
 for i in range(3):
     a = math.pi / 2 + i * 2 * math.pi / 3
     arm = box((0.21, 0.025, 0.055), polar(0.10, a, back - 0.02), STEEL, 0.012, spin)
@@ -211,7 +211,7 @@ for ring_r in [0.075 + 0.016 * i for i in range(8)]:
             disc(0.0042, *polar(ring_r, a, back - 0.003), HOLE, spin)
 
 # drum dryer: sirip tengah melintang dan tapis berlubang
-spin, back = drum("dryer", 533, -5)
+spin, back = drum("dryer", 533, -19)
 fin = box((0.052, 0.05, 0.45), (0, back - 0.025, 0), STEEL, 0.022, spin)
 fin.rotation_euler.y = math.radians(-18)
 for i in range(-6, 7):
@@ -261,6 +261,8 @@ line([(X(128), F - 0.006, Z(174)), (X(128), F - 0.006, Z(187)), (X(134), F - 0.0
      GLOSS, 0.0014, closed=False)
 disc(0.0022, X(122), F - 0.007, Z(176), GLOSS)
 text("LG", 0.034, (X(160), F - 0.002, Z(181)), LOGO)
+
+text("ThinQ", 0.022, (X(683), F - 0.002, Z(181)), PRINT)
 
 # kaki
 for x in (-0.31, 0.31):
@@ -335,9 +337,12 @@ cam.data.dof.use_dof = True
 
 # (frame mula, frame akhir, kamera mula/akhir, sasaran mula/akhir, lensa, f-stop, pusingan darjah)
 SHOTS = [
-    (1, 40, (-0.95, -2.05, 1.55), (-0.45, -2.0, 1.72), (-0.12, -0.39, 1.66), (-0.05, -0.39, 1.69), 70, 1.3, (-8, 8)),
-    (41, 80, (0.95, -2.1, 1.25), (0.5, -1.75, 0.95), (0.0, -0.39, 0.86), (0.0, -0.39, 0.66), 65, 1.5, (10, -6)),
-    (81, FRAMES, (0, -6.3, 0.55), (0, -5.3, 1.25), (0, 0, 1.0), (0, 0, 0.98), 70, 1.4, (-385, -25)),
+    (1, 96, (-0.95, -2.05, 1.55), (-0.45, -2.0, 1.72), (-0.12, -0.39, 1.66), (-0.05, -0.39, 1.69), 70, 1.3, (-8, 8)),
+    (97, 192, (0.95, -2.1, 1.25), (0.5, -1.75, 0.95), (0.0, -0.39, 0.86), (0.0, -0.39, 0.66), 65, 1.5, (10, -6)),
+    (193, 276, (-0.75, -1.9, 1.15), (-0.15, -1.7, 1.05), (-0.2, -0.39, 1.0), (-0.1, -0.39, 0.98), 70, 1.4, (6, -4)),
+    (277, 372, (0.6, -3.9, 0.35), (-0.3, -3.7, 0.6), (0, 0, 1.0), (0, 0, 1.15), 55, 1.4, (-70, -48)),
+    (373, 576, (0, -5.9, 1.0), (0, -5.9, 1.3), (0, 0, 0.98), (0, 0, 0.98), 70, 1.6, (-25, 335)),
+    (577, FRAMES, (0, -6.3, 0.55), (0, -5.3, 1.25), (0, 0, 1.0), (0, 0, 0.98), 70, 1.4, (-60, -25)),
 ]
 
 
@@ -348,15 +353,15 @@ def ease(t):
 def pose(f):
     a, b, c0, c1, t0, t1, lens, fstop, (r0, r1) = next(s for s in SHOTS if s[0] <= f <= s[1])
     t = (f - a) / (b - a)
-    e = ease(t) if a > 80 else t
+    e = ease(t) if a > 372 else t
     cam.location = Vector(c0).lerp(Vector(c1), e)
     target = Vector(t0).lerp(Vector(t1), e)
     aim(cam, target)
     cam.data.lens, cam.data.dof.aperture_fstop = lens, fstop
     cam.data.dof.focus_distance = (target - cam.location).length
     rig.rotation_euler.z = math.radians(r0 + (r1 - r0) * e)
-    sweep.data.energy = 25 if f <= 80 else 0
-    sweep.location = (-2.0 + 4.0 * ((f - 1) % 40) / 39, -1.6, 1.4)
+    sweep.data.energy = 25 if f <= 372 else 0
+    sweep.location = (-2.0 + 4.0 * ((f - 1) % 96) / 95, -1.6, 1.4)
     aim(sweep, (0, 0, 1.2))
 
 
@@ -369,7 +374,7 @@ scene.cycles.use_denoising = True
 scene.cycles.max_bounces = 5
 r.use_persistent_data = True
 r.use_motion_blur, r.motion_blur_shutter = True, 0.4
-r.resolution_x, r.resolution_y, r.resolution_percentage = 1080, 1920, args.scale
+r.resolution_x, r.resolution_y, r.resolution_percentage = 720, 1280, args.scale
 r.fps = FPS
 scene.frame_start, scene.frame_end = 1, FRAMES
 frames_dir = os.path.join(OUT, args.out)
