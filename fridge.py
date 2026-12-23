@@ -102,6 +102,9 @@ NEON = mat("neon_white", (1.0, 0.93, 0.9), emit=1.0)
 NEON_S = mat("neon_huruf_s", (1.0, 0.93, 0.9), emit=1.0)
 NEON_RED = mat("neon_red", (1.0, 0.035, 0.03), emit=1.0)
 PLATE = mat("plate", (0.75, 0.025, 0.02), rough=0.8, emit=0.17)
+# kaca tiub dan plat gelap bila padam: warna datang daripada emisi sahaja
+for m in (NEON, NEON_S, NEON_RED, PLATE):
+    m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.02, 0.004, 0.004, 1)
 k = SIGN_W / nw
 for i, loop in enumerate(loops):
     o = line([((x - nw / 2) * k, SIGN_Y - 0.02, SIGN_Z + (y - nh / 2) * k) for x, y in loop],
@@ -187,7 +190,7 @@ def pose(f):
     rig.rotation_euler.z = math.radians(r0 + (r1 - r0) * e)
     n = neon_level(f)
     s = n * (0.1 if f > 56 and random.Random(1000 + f // 3).random() < 0.12 else 1.0)  # huruf S rosak sikit
-    for m, v in ((NEON, 3.0 * n), (NEON_S, 3.0 * s), (NEON_RED, 2.2 * n), (PLATE, 0.17 * n)):
+    for m, v in ((NEON, 3.0 * n), (NEON_S, 3.0 * s), (NEON_RED, 2.2 * n), (PLATE, 0.6 * n)):
         m.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = v
     glow.data.energy, wash.data.energy = 14 * n, 10 * n
 
